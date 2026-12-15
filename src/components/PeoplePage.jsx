@@ -287,7 +287,7 @@ function BubbleCloud({ people, mugs, countries, language, isAdmin, onRefresh, se
     setSelected(p);
   }, []);
   const handleClose = useCallback(() => {
-    window.history.pushState({}, "", "/");
+    window.history.pushState({}, "", "/people");
     setSelected(null);
   }, []);
 
