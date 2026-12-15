@@ -301,12 +301,14 @@ export default function PersonModal({ person: initialPerson, mugs, countries, la
         }}>
 
           {/* Header */}
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 16, padding: "24px 24px 14px" }}>
+          {/* On phones the name block drops below the avatar + buttons row (see .pm-info) */}
+          <style>{`@media (max-width: 480px) { .pm-info { order: 3; flex: 1 1 100% !important; } }`}</style>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16, padding: "24px 24px 14px" }}>
             <div style={{ flexShrink: 0 }}>
               <AvatarCircle person={person} size={72} alt={name} />
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 id="pm-name" style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#153126" }}>{name}</h2>
+            <div className="pm-info" style={{ flex: 1, minWidth: 0 }}>
+              <h2 id="pm-name" style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#153126", overflowWrap: "break-word" }}>{name}</h2>
 
               {/* Instagram link — styled as a visible badge */}
               {handle && (
@@ -334,15 +336,19 @@ export default function PersonModal({ person: initialPerson, mugs, countries, la
               )}
 
               <div style={{ marginTop: 6, fontSize: 13, color: "#5f6f66" }}>
-                <strong style={{ color: "#153126" }}>{mugCount}</strong>{" "}
-                {mugCount === 1 ? "кружка" : mugCount < 5 ? "кружки" : "кружек"}
+                <span style={{ whiteSpace: "nowrap" }}>
+                  <strong style={{ color: "#153126" }}>{mugCount}</strong>{" "}
+                  {mugCount === 1 ? "кружка" : mugCount < 5 ? "кружки" : "кружек"}
+                </span>
                 {visitedCountries.length > 0 && <>
-                  {" · "}<strong style={{ color: "#153126" }}>{visitedCountries.length}</strong>{" "}
-                  {language === "en" ? "countries" : "стран"}
+                  {" "}<span style={{ whiteSpace: "nowrap" }}>
+                    {"· "}<strong style={{ color: "#153126" }}>{visitedCountries.length}</strong>{" "}
+                    {language === "en" ? "countries" : "стран"}
+                  </span>
                 </>}
               </div>
             </div>
-            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+            <div style={{ display: "flex", gap: 6, flexShrink: 0, marginLeft: "auto" }}>
               {isAdmin && !editMode && !confirmDelete && (
                 <>
                   <button type="button" onClick={() => setEditMode(true)} style={{
@@ -385,9 +391,13 @@ export default function PersonModal({ person: initialPerson, mugs, countries, la
                     <path d="M10 4h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2"/>
                     <path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/>
                   </svg>
-                  {copied
-                    ? (language === "en" ? "Copied!" : "Скопировано!")
-                    : (language === "en" ? "Share" : "Поделиться")}
+                  {/* Label is hidden on phones (icon only) so the name has room */}
+                  <span className="pm-share-label">
+                    {copied
+                      ? (language === "en" ? "Copied!" : "Скопировано!")
+                      : (language === "en" ? "Share" : "Поделиться")}
+                  </span>
+                  <style>{`@media (max-width: 480px) { .pm-share-label { display: none; } }`}</style>
                 </button>
               )}
               <button ref={closeRef} type="button" onClick={onClose}

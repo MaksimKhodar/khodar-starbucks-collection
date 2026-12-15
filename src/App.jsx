@@ -163,7 +163,7 @@ function MobileStatsBar({ mugsCount, countriesWithMugsCount, countriesWithStarbu
         <div style={{ fontSize: 26, fontWeight: 700, color: "#1f6f54", lineHeight: 1 }}>{countriesWithMugsCount}</div>
         <div style={{ fontSize: 11, color: "#5f6f66", marginTop: 3, whiteSpace: "nowrap" }}>{h.stat2label(countriesWithMugsCount, countriesWithStarbucksCount)}</div>
       </div>
-      {/* People stat — only shown to admins on mobile */}
+      {/* People stat — opens the people page */}
       {onPeopleClick && (
         <button
           type="button"
@@ -338,8 +338,8 @@ function MobileDesktopBanner({ language, onClose }) {
           </h2>
           <p style={{ margin: 0, fontSize: 13, color: "#5f6f66", lineHeight: 1.65 }}>
             {ru
-              ? "На мобильном доступен каталог и фильтры кружек. Полная версия доступна с компьютера или в режиме «Полный сайт» в браузере."
-              : "On mobile you can browse the catalog and use filters. The full experience is available on desktop or via \"Desktop site\" in your browser."}
+              ? "На мобильном доступны каталог, фильтры кружек и люди за коллекцией. Полная версия доступна с компьютера или в режиме «Полный сайт» в браузере."
+              : "On mobile you can browse the catalog, use filters and see the people behind the collection. The full experience is available on desktop or via \"Desktop site\" in your browser."}
           </p>
         </div>
 
@@ -351,9 +351,8 @@ function MobileDesktopBanner({ language, onClose }) {
           {[
             { icon: "🗺️", text: ru ? "Интерактивная карта мира" : "Interactive world map" },
             { icon: "📊", text: ru ? "Статистика и аналитика" : "Statistics & analytics" },
-            { icon: "👥", text: ru ? "Интерактивная доска участников коллекции" : "Interactive contributors board" },
-          ].map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 2 ? 8 : 0 }}>
+          ].map((item, i, list) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < list.length - 1 ? 8 : 0 }}>
               <span style={{ fontSize: 18, lineHeight: 1 }}>{item.icon}</span>
               <span style={{ fontSize: 13, color: "#374151" }}>{item.text}</span>
             </div>
@@ -674,11 +673,6 @@ function AppContent() {
     if (!isAdminAuthenticated && ADMIN_ONLY_VIEWS.has(currentView)) setCurrentView("home");
   }, [currentView, isAdminAuthenticated]);
 
-  // Redirect mobile non-admins away from people page
-  useEffect(() => {
-    if (isMobile && !isAdminAuthenticated && currentView === "people") setCurrentView("home");
-  }, [isMobile, isAdminAuthenticated, currentView]);
-
   // ── Derived data ──────────────────────────────────────────────────────────
 
   const countriesById = useMemo(() => {
@@ -824,7 +818,8 @@ function AppContent() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   const isAdminView = ADMIN_ONLY_VIEWS.has(currentView);
-  const showMobileBanner = isMobile && !isAdminAuthenticated && !mobileBannerDismissed;
+  // Not on the people page: a shared /people link should open straight to the people.
+  const showMobileBanner = isMobile && !isAdminAuthenticated && !mobileBannerDismissed && currentView !== "people";
 
   if (loading) return (
     <div className="card"><div className="empty-state"><h2>{t("loadingTitle")}</h2><p>{t("loadingText")}</p></div></div>
@@ -1107,7 +1102,7 @@ function AppContent() {
                   countriesWithStarbucksCount={countriesWithStarbucksCount}
                   visibleFriendsCount={visibleFriendsCount}
                   h={h}
-                  onPeopleClick={isAdminAuthenticated ? () => setCurrentView("people") : null}
+                  onPeopleClick={() => setCurrentView("people")}
                 />
               )}
             </div>
@@ -1188,16 +1183,14 @@ function AppContent() {
             )}
           </section>
 
-          {/* ── People teaser — desktop only for non-admins ── */}
-          {(!isMobile || isAdminAuthenticated) && (
-            <PeopleTeaser
-              people={people}
-              mugs={mugs}
-              language={language}
-              isMobile={isMobile}
-              onClick={() => setCurrentView("people")}
-            />
-          )}
+          {/* ── People teaser ── */}
+          <PeopleTeaser
+            people={people}
+            mugs={mugs}
+            language={language}
+            isMobile={isMobile}
+            onClick={() => setCurrentView("people")}
+          />
 
           {/* ── Catalog ── */}
           <div id="catalog-section">
