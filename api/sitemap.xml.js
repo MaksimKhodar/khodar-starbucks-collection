@@ -28,6 +28,7 @@ export default async function handler(req, res) {
 
   const urls = [
     url(BASE, "1.0"),
+    url(`${BASE}/people`, "0.8"),
     ...(mugs  || []).map(m => url(`${BASE}/mug/${m.collection_number}`, "0.6")),
     ...(people || []).map(p => url(`${BASE}/people/${personSlug(p)}`, "0.5")),
   ];

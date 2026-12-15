@@ -17,6 +17,11 @@ import { normalizeIso2, getCollectionYears, ruYears, ruCountries, personSlug } f
 
 function pushUrl(path) { window.history.pushState({}, "", path); }
 
+// "/people" and "/people/:slug" open the people page; everything else is home.
+function viewFromPath(path) {
+  return /^\/people(\/|$)/.test(path) ? "people" : "home";
+}
+
 const ADMIN_TOKEN_STORAGE_KEY = "khodar_admin_token";
 const ADMIN_ONLY_VIEWS = new Set(["countries"]);
 const MOBILE_BREAKPOINT = 768;
@@ -474,7 +479,7 @@ function AppContent() {
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState("");
   const [warningMessage, setWarningMessage] = useState("");
-  const [currentView, setCurrentView] = useState("home");
+  const [currentView, setCurrentView] = useState(() => viewFromPath(window.location.pathname));
   const [mobileBannerDismissed, setMobileBannerDismissed] = useState(false);
   const [showQR, setShowQR] = useState(false);
 
@@ -614,6 +619,28 @@ function AppContent() {
     }
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Keep the URL in sync with the current view ──────────────────────────────
+  // People page lives at /people; leaving it returns to /. Deep links such as
+  // /mug/12 or /people/slug are left untouched.
+
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (currentView === "people" && !/^\/people(\/|$)/.test(path)) pushUrl("/people");
+    else if (currentView === "home" && path === "/people") pushUrl("/");
+  }, [currentView]);
+
+  // Browser back/forward: follow the URL.
+  useEffect(() => {
+    function handlePopState() {
+      const path = window.location.pathname;
+      setCurrentView(prev => (ADMIN_ONLY_VIEWS.has(prev) && path === "/" ? prev : viewFromPath(path)));
+      if (!/^\/people\/.+/.test(path)) setDeepLinkPersonId(null);
+      if (!/^\/mug\/\d+$/.test(path)) setDeepLinkMugId(null);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   // ── Admin session ─────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -653,6 +680,10 @@ function AppContent() {
   }, [isMobile, isAdminAuthenticated, currentView]);
 
   // ── Derived data ──────────────────────────────────────────────────────────
+
+  const countriesById = useMemo(() => {
+    const m = new Map(); countries.forEach(c => m.set(String(c.id), c)); return m;
+  }, [countries]);
 
   const countriesByIso = useMemo(() => {
     const m = new Map(); countries.forEach(c => { const iso = normalizeIso2(c.iso2_code); if (iso) m.set(iso, c); }); return m;
@@ -841,7 +872,7 @@ function AppContent() {
             countries={countries}
             language={language}
             isAdmin={isAdminAuthenticated}
-            onClose={() => { setDeepLinkPersonId(null); pushUrl("/"); }}
+            onClose={() => { setDeepLinkPersonId(null); pushUrl(currentView === "people" ? "/people" : "/"); }}
             onRefresh={refreshData}
           />
         );
