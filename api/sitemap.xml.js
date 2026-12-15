@@ -16,9 +16,10 @@ function url(loc, priority = "0.7") {
 }
 
 export default async function handler(req, res) {
+  // Same env vars as the app (src/lib/supabase.js); the old ANON_KEY name is kept as a fallback.
   const supabase = createClient(
     process.env.VITE_SUPABASE_URL,
-    process.env.VITE_SUPABASE_ANON_KEY
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY
   );
 
   const [{ data: mugs }, { data: people }] = await Promise.all([
