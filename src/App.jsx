@@ -26,10 +26,12 @@ const ADMIN_TOKEN_STORAGE_KEY = "khodar_admin_token";
 const ADMIN_ONLY_VIEWS = new Set(["countries"]);
 const MOBILE_BREAKPOINT = 768;
 
-// ─── Data cache (localStorage, 30 min TTL) ────────────────────────────────────
+// ─── Data cache (localStorage, stale-while-revalidate) ────────────────────────
+// Cached data is shown instantly, then fresh data is fetched in the background
+// on every page load, so new mugs appear within seconds.
 
 const CACHE_KEY = "sb_main_v1";
-const CACHE_TTL = 30 * 60 * 1000;
+const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
 function readCache() {
   try {
@@ -527,15 +529,18 @@ function AppContent() {
 
   // applyData — shared setter used by both loadData and refreshData
   const applyData = useCallback(async (showLoading) => {
+    let cachedJson = null;
     if (showLoading) {
       const cached = readCache();
       if (cached) {
         applyToState(cached);
         setLoading(false);
-        return;
+        cachedJson = JSON.stringify(cached);
+      } else {
+        setLoading(true); setFatalError(""); setWarningMessage("");
       }
-      setLoading(true); setFatalError(""); setWarningMessage("");
     }
+    const revalidating = cachedJson !== null;
     const [countriesRes, mugsRes, peopleRes, citiesRes, statesRes] = await Promise.all([
       tryLoadTable(
         () => supabase.from("countries").select("id, iso2_code, name_en, name_ru, has_starbucks_current, is_visible").eq("is_visible", true).order("name_en", { ascending: true }),
@@ -558,6 +563,18 @@ function AppContent() {
         () => supabase.from("states").select("id, country_id, code, name_en, name_ru").order("name_en", { ascending: true })
       ),
     ]);
+
+    if (revalidating) {
+      // Background refresh: silently keep cached data on any error.
+      if (countriesRes.error || mugsRes.error || peopleRes.error || citiesRes.error || statesRes.error) return;
+      const fresh = {
+        countries: countriesRes.data ?? [], mugs: mugsRes.data ?? [], people: peopleRes.data ?? [],
+        cities: citiesRes.data ?? [], states: statesRes.data ?? [],
+      };
+      if (JSON.stringify(fresh) !== cachedJson) applyToState(fresh);
+      writeCache(fresh);
+      return;
+    }
 
     if (showLoading && (countriesRes.error || mugsRes.error)) {
       setFatalError(countriesRes.error?.message || mugsRes.error?.message || "Не удалось загрузить данные.");
